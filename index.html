@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Transport – test</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: #f4f4f4;
+    }
+    header {
+      background: #222;
+      color: #fff;
+      padding: 12px;
+      text-align: center;
+    }
+    nav {
+      display: flex;
+      justify-content: space-around;
+      background: #ddd;
+      padding: 10px 0;
+    }
+    nav button {
+      background: none;
+      border: none;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    section {
+      display: none;
+      padding: 15px;
+    }
+    section.active {
+      display: block;
+    }
+    input, select, button {
+      width: 100%;
+      padding: 8px;
+      margin: 6px 0;
+      font-size: 14px;
+    }
+    .card {
+      background: #fff;
+      padding: 10px;
+      margin-bottom: 10px;
+      border-radius: 5px;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h2>Firma transportowa – TEST</h2>
+</header>
+
+<nav>
+  <button onclick="show('today')">Dziś</button>
+  <button onclick="show('orders')">Zlecenia</button>
+  <button onclick="show('cars')">Auta</button>
+  <button onclick="show('summary')">Podsumowanie</button>
+</nav>
+
+<section id="today" class="active">
+  <h3>Dziś</h3>
+  <div id="todayList"></div>
+  <strong>Zarobek dziś: <span id="todaySum">0</span> zł</strong>
+</section>
+
+<section id="orders">
+  <h3>Nowe zlecenie</h3>
+  <input id="orderKm" type="number" placeholder="Kilometry">
+  <input id="orderRate" type="number" placeholder="Stawka za km">
+  <button onclick="addOrder()">Dodaj zlecenie</button>
+
+  <h3>Lista zleceń</h3>
+  <div id="orderList"></div>
+</section>
+
+<section id="cars">
+  <h3>Auta (max 5)</h3>
+  <input id="carName" placeholder="Nazwa / rejestracja">
+  <button onclick="addCar()">Dodaj auto</button>
+  <div id="carList"></div>
+</section>
+
+<section id="summary">
+  <h3>Podsumowanie</h3>
+  <p>Łączny zarobek: <strong><span id="totalSum">0</span> zł</strong></p>
+</section>
+
+<script>
+  let cars = JSON.parse(localStorage.getItem('cars')) || [];
+  let orders = JSON.parse(localStorage.getItem('orders')) || [];
+
+  function save() {
+    localStorage.setItem('cars', JSON.stringify(cars));
+    localStorage.setItem('orders', JSON.stringify(orders));
+  }
+
+  function show(id) {
+    document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    render();
+  }
+
+  function addCar() {
+    if (cars.length >= 5) {
+      alert('Max 5 aut');
+      return;
+    }
+    const name = document.getElementById('carName').value;
+    if (!name) return;
+    cars.push(name);
+    document.getElementById('carName').value = '';
+    save();
+    render();
+  }
+
+  function addOrder() {
+    const km = Number(orderKm.value);
+    const rate = Number(orderRate.value);
+    if (!km || !rate) return;
+
+    orders.push({
+      date: new Date().toLocaleDateString(),
+      km,
+      rate,
+      done: false
+    });
+    orderKm.value = '';
+    orderRate.value = '';
+    save();
+    render();
+  }
+
+  function render() {
+    carList.innerHTML = cars.map(c => `<div class="card">${c}</div>`).join('');
+
+    orderList.innerHTML = orders.map((o, i) => `
+      <div class="card">
+        ${o.date} – ${o.km} km × ${o.rate} zł = <strong>${o.km * o.rate} zł</strong><br>
+        <button onclick="finish(${i})">Zakończ</button>
+      </div>
+    `).join('');
+
+    let todaySum = 0;
+    let total = 0;
+
+    orders.forEach(o => {
+      const val = o.km * o.rate;
+      total += val;
+      if (!o.done) todaySum += val;
+    });
+
+    todaySumSpan.textContent = todaySum;
+    totalSum.textContent = total;
+  }
+
+  function finish(i) {
+    orders[i].done = true;
+    save();
+    render();
+  }
+
+  render();
+</script>
+
+</body>
+</html>
